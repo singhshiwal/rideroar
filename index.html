@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#1e1310">
+  <title>Lucknow Ride — Auto &amp; Bike (Endless Lucknow)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="c" aria-label="Lucknow Ride 3D Game View"></canvas>
+  <div id="speedLines" aria-hidden="true"></div>
+
+  <!-- Top-left HUD (no distance on any vehicle; no passenger list on left panel!) -->
+  <div class="hud safe-l" id="hud" hidden>
+    <span class="chip goal" id="goal">चारबाग़</span>
+    <span class="chip pax-chip" id="paxCount">0/6</span>
+    <span class="chip race-chip" id="racePos" hidden>1/4 · 0:00</span>
+    <span class="chip" id="dist" hidden>0 m</span>
+    <span class="chip speed" id="spd">0 km/h</span>
+  </div>
+
+  <!-- Top-right action bar -->
+  <div class="top safe-r" id="topBar" hidden>
+    <button id="btnTime" aria-label="Switch Day Dusk Night mode" title="Day / Dusk / Night (T)" class="txt-btn time-btn">🌇</button>
+    <button id="btnGarage" aria-label="Customise auto & goodies" title="Customise Auto" class="txt-btn" hidden>🎨</button>
+    <button id="btnCam" aria-label="Change camera angle" title="Camera (C)">
+      <svg viewBox="0 0 24 24"><path d="M9 4l-1.8 2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-2.2a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z"/></svg>
+    </button>
+    <button id="btnDbg" aria-label="Road & rule debug view" title="Check (V)" class="txt-btn">DBG</button>
+    <button id="btnAds" aria-label="Admin ad manager" title="Admin Ads (?admin=1)" class="txt-btn" hidden>AD</button>
+    <button id="btnSong" aria-label="Open song selector (separate from mute)" title="Songs (R) — separate from mute" class="song-btn playing">
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+    <button id="btnMute" aria-label="Mute or unmute voices, horns and engine" title="Mute SFX/Talks/Horns (M) — Songs separate">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm2.5 0a7.2 7.2 0 0 0-3.2-6l-1.2 1.6a5.2 5.2 0 0 1 0 8.8l1.2 1.6a7.2 7.2 0 0 0 3.2-6z"/></svg>
+    </button>
+    <button id="btnPause" aria-label="Pause game" title="Pause (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+    </button>
+  </div>
+
+  <!-- Admin-Only Ad Manager (hidden from public players; open URL with ?admin=1) -->
+  <div class="sheet" id="adSheet" hidden>
+    <div class="card custom-card">
+      <div class="badge">ADMIN ONLY · विज्ञापन प्रबंधक</div>
+      <h2>Manage Road &amp; Chowk Ads</h2>
+      <p class="sub" style="margin-bottom:8px">Preview saves in your browser. Click <b>Export ads.json</b>, replace it in your GitHub repo &amp; redeploy so all players see your ads.</p>
+      <div class="c-sec">
+        <label class="c-lbl">Select Board (Road / Traffic Light / Roundabout)</label>
+        <select id="adSlotSel" class="c-select"></select>
+      </div>
+      <div class="c-sec">
+        <label class="c-lbl">Headline (Hindi / English)</label>
+        <input id="adTitleIn" class="c-input" maxlength="40" placeholder="e.g. आपका विज्ञापन यहाँ · Your Ad Here">
+      </div>
+      <div class="c-sec">
+        <label class="c-lbl">Subtitle (English / Hindi)</label>
+        <input id="adSubIn" class="c-input" maxlength="52" placeholder="e.g. Call 98XXXXXX · लखनऊ">
+      </div>
+      <div class="c-sec">
+        <label class="c-lbl">Board Color</label>
+        <div class="swatch-row" id="adColorRow">
+          <button type="button" class="swatch selected" data-bg="#1c5a44" data-acc="#103528" style="background:#1c5a44" title="Emerald"></button>
+          <button type="button" class="swatch" data-bg="#1b4965" data-acc="#0f2a3b" style="background:#1b4965" title="Navy"></button>
+          <button type="button" class="swatch" data-bg="#7c2d1d" data-acc="#4d190f" style="background:#7c2d1d" title="Terracotta"></button>
+          <button type="button" class="swatch" data-bg="#5a245e" data-acc="#36123a" style="background:#5a245e" title="Royal Plum"></button>
+          <button type="button" class="swatch" data-bg="#b45309" data-acc="#78350f" style="background:#b45309" title="Saffron Gold"></button>
+        </div>
+      </div>
+      <div class="c-sec">
+        <label class="sm-add" style="margin-top:2px">
+          + Preview Ad Poster Image (JPG/PNG)
+          <input type="file" id="adImgIn" accept="image/*" hidden>
+        </label>
+      </div>
+      <div class="c-actions">
+        <button type="button" id="adSaveBtn" class="cta">Save Preview on This Browser</button>
+        <button type="button" id="adExportBtn" class="alt">⬇ Export ads.json (For GitHub / Netlify)</button>
+        <button type="button" id="adResetBtn" class="alt">Reset This Board</button>
+        <button type="button" id="adCloseBtn" class="ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stereo Song Selector Drawer -->
+  <div id="songMenu" class="song-menu safe-r" hidden>
+    <div class="sm-head">
+      <strong>♪ Auto Stereo · गाने</strong>
+      <button id="smClose" aria-label="Close songs">✕</button>
+    </div>
+    <div class="sm-controls">
+      <button type="button" id="smOffBtn" class="sm-off-btn">🔇 Song Off / Mute</button>
+      <label class="sm-vol" title="Song volume (low by default)">Vol <input id="smVol" type="range" min="0" max="150" value="100"></label>
+    </div>
+    <p class="sm-note">Tap a song to play (auto-closes, plays once — never repeats/shuffles)</p>
+    <div id="songList"></div>
+    <label class="sm-add">
+      + Add Your MP3 Songs
+      <input type="file" id="songUpload" accept="audio/*" multiple hidden>
+    </label>
+  </div>
+
+  <!-- GTA-style round radar + boost (manifest list removed — drop shown ONLY at drop moment!) -->
+  <div class="radar-wrap safe-l" id="radarWrap" hidden>
+    <canvas id="map" width="216" height="216" aria-label="Lucknow Loop Radar"></canvas>
+    <div class="boost-bar" aria-label="Boost charge"><div id="boostFill"></div></div>
+    <div id="manifest" class="manifest" hidden></div>
+  </div>
+
+  <!-- Transient Drop Card (shown ONLY at the moment a passenger is dropped!) -->
+  <div id="dropCard" class="drop-card" hidden></div>
+  <div id="raceCountdown" class="race-cd" hidden>3</div>
+
+  <!-- Cash + combo + camera tag -->
+  <div class="score-wrap safe-r" id="scoreWrap" hidden>
+    <div id="cash">₹0</div>
+    <div id="combo" hidden>COMBO ×1</div>
+    <div id="camTag">Driver POV</div>
+    <div id="songTag">♪ Bhojpuri Hit</div>
+  </div>
+
+  <!-- Invite Friend / Pickup Action Prompt -->
+  <button id="btnAction" class="action-pill" hidden>बैठाओ · Seat Friend</button>
+
+  <!-- Floating comic speech / argument overlay -->
+  <div id="argueBox" hidden>
+    <div class="bubble left" id="argueA"></div>
+    <div class="bubble right" id="argueB"></div>
+  </div>
+
+  <!-- Feedback & Hindi subtitles (zero AI voice!) -->
+  <div id="toast" hidden></div>
+  <div id="banner" hidden></div>
+  <div id="say" role="status" hidden></div>
+
+  <!-- Engineering Debug Panel -->
+  <div id="dbgPanel" hidden>
+    <div id="dbgInfo"></div>
+    <div class="drow">
+      <button id="dbgView">Top view</button>
+      <button id="dbgArgue">Demo Fight</button>
+    </div>
+  </div>
+
+  <!-- Touch Controls -->
+  <div class="pad safe-l" id="padL" hidden>
+    <button id="bl" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M16 4l-9 8 9 8z"/></svg></button>
+    <button id="br" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8 4l9 8-9 8z"/></svg></button>
+  </div>
+  <div class="pad safe-r" id="padR" hidden>
+    <button id="bh" aria-label="Bollywood Air Horn"><svg viewBox="0 0 24 24"><path d="M3 10v4h3l8 5V5L6 10H3zm13.5-2l2.5-1.5v2l-2.5 1zm0 8l2.5 1v2l-2.5-1.5zm0-4h4v2h-4z"/></svg></button>
+    <button id="bn" aria-label="Boost"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></button>
+    <button id="bb" aria-label="Brake or reverse"><svg viewBox="0 0 24 24"><path d="M4 7h16l-8 11z"/></svg></button>
+    <button id="bg" aria-label="Accelerate" class="gas-btn"><svg viewBox="0 0 24 24"><path d="M4 17h16L12 6z"/></svg></button>
+  </div>
+
+  <!-- Start Screen -->
+  <div class="sheet" id="start">
+    <div class="card hero-card">
+      <div class="badge">ENDLESS LUCKNOW · UP 32</div>
+      <h1>लखनऊ राइड</h1>
+      <p class="sub">Charbagh · Alambagh · LuLu · Phoenix · Chinhat · Kamta · Wave</p>
+
+      <div class="picker" role="radiogroup" aria-label="Choose vehicle">
+        <button type="button" class="pick selected" id="pickAuto" data-veh="auto" aria-pressed="true">
+          <svg viewBox="0 0 64 40" class="veh-ico">
+            <rect x="8" y="18" width="44" height="14" rx="5" fill="#157042"/>
+            <path d="M10 18 L12 8 Q14 4 22 4 L40 4 Q48 4 49 12 L49 18 Z" fill="#ffc81e"/>
+            <rect x="33" y="8" width="12" height="9" rx="2" fill="#9fd6ea"/>
+            <circle cx="18" cy="33" r="5" fill="#141414"/><circle cx="18" cy="33" r="2" fill="#bbb"/>
+            <circle cx="48" cy="33" r="5" fill="#141414"/><circle cx="48" cy="33" r="2" fill="#bbb"/>
+            <circle cx="52" cy="23" r="2.2" fill="#fff2b8"/>
+          </svg>
+          <strong>ऑटो रिक्शा</strong>
+          <span>5–6 सवारियाँ · Argument · Songs</span>
+        </button>
+        <button type="button" class="pick" id="pickBike" data-veh="bike" aria-pressed="false">
+          <svg viewBox="0 0 64 40" class="veh-ico">
+            <path d="M18 22 L28 14 L42 15 L48 24" stroke="#222" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M27 14 Q35 10 42 15 L40 20 L28 20 Z" fill="#c82333"/>
+            <rect x="17" y="17" width="12" height="4" rx="2" fill="#2c2c2e"/>
+            <path d="M20 26 L44 26" stroke="#d4d4d8" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="17" cy="29" r="7" fill="none" stroke="#141414" stroke-width="3.5"/><circle cx="17" cy="29" r="2" fill="#ccc"/>
+            <circle cx="48" cy="29" r="7" fill="none" stroke="#141414" stroke-width="3.5"/><circle cx="48" cy="29" r="2" fill="#ccc"/>
+            <circle cx="48" cy="14" r="2.5" fill="#fff2b8"/>
+          </svg>
+          <strong>रॉयल बाइक</strong>
+          <span>+2 Indian Friends · Triple Ride</span>
+        </button>
+      </div>
+
+      <div class="bike-modes" id="bikeModes" hidden>
+        <button type="button" class="bm-btn selected" data-mode="solo">Solo Ride</button>
+        <button type="button" class="bm-btn" data-mode="bots">🏁 Race vs Bots</button>
+        <button type="button" class="bm-btn" data-mode="mp">🌐 Room Race</button>
+      </div>
+
+      <div class="time-picker" role="radiogroup" aria-label="Lighting mode">
+        <button type="button" class="tp-btn" data-time="day">☀ Day</button>
+        <button type="button" class="tp-btn selected" data-time="dusk">🌇 Dusk</button>
+        <button type="button" class="tp-btn" data-time="night">🌙 Night</button>
+      </div>
+
+      <button id="go" class="cta">चलिए · PLAY</button>
+      <p class="song-pill" id="songStatus">♪ 9 songs built-in · 5 extra MP3s optional via ♫</p>
+      <p class="keys-note"><b>WASD/Arrows</b> · <b>F</b> Friend · <b>Space</b> Boost · <b>H</b> Horn · <b>T</b> Day/Night · <b>C</b> Cam · <b>R</b> Songs · <b>M</b> Mute</p>
+    </div>
+  </div>
+
+  <!-- Pause Sheet -->
+  <div class="sheet" id="paused" hidden>
+    <div class="card compact">
+      <h1>रुके हुए हैं</h1>
+      <p class="sub">Paused</p>
+      <button id="resume" class="cta">जारी रखें · Resume</button>
+      <button id="switchVeh" class="alt">Switch Auto / Bike</button>
+      <button id="restartPause" class="ghost">Restart Loop</button>
+    </div>
+  </div>
+
+  <!-- Trip Complete Sheet (optional replay after dropping full batch — endless loop continues!) -->
+  <div class="sheet" id="end" hidden>
+    <div class="card compact">
+      <div class="badge" id="endVeh">AUTO · UP 32</div>
+      <h1 id="endTitle">ट्रिप पूरी! <span id="total">₹0</span></h1>
+      <div id="stars" class="stars">★★★★☆</div>
+      <p id="sum" class="sub"></p>
+      <button id="customizeBtn" class="alt" hidden>🎨 कस्टमाइज़ करें · Plate &amp; Goodies</button>
+      <a class="btn wa" id="share" target="_blank" rel="noopener">Share on WhatsApp</a>
+      <button id="keepGoing" class="cta">अगली सवारी लें · Keep Riding</button>
+      <button id="againSwitch" class="alt">Switch Auto / Bike</button>
+    </div>
+  </div>
+
+  <!-- Auto Customiser / Garage (unlocked once all passengers are dropped!) -->
+  <div class="sheet" id="customSheet" hidden>
+    <div class="card custom-card">
+      <div class="badge">GARAGE UNLOCKED · UP 32</div>
+      <h2>अपना ऑटो सजाएँ</h2>
+      <div class="c-sec">
+        <label class="c-lbl">Number Plate (Random by default)</label>
+        <div class="plate-editor">
+          <span class="plate-pre">UP32 ·</span>
+          <input id="plateLetters" maxlength="2" placeholder="AB" aria-label="Plate letters">
+          <input id="plateDigits" maxlength="4" placeholder="1234" inputmode="numeric" aria-label="Plate digits">
+          <button type="button" id="btnRandPlate" class="mini-btn">🎲 Random</button>
+        </div>
+      </div>
+      <div class="c-sec">
+        <label class="c-lbl">Rear Shayari / Rhyme</label>
+        <select id="rhymeSelect" class="c-select">
+          <option value="बुरी नज़र वाले तेरा मुँह काला">बुरी नज़र वाले तेरा मुँह काला</option>
+          <option value="हॉर्न प्लीज़ · धीमे चलें">हॉर्न प्लीज़ · धीमे चलें</option>
+          <option value="राम भरोसे · UP 32">राम भरोसे · UP 32</option>
+          <option value="नवाबों का शहर · लखनऊ">नवाबों का शहर · लखनऊ</option>
+          <option value="सफ़र में ज़िंदगी">सफ़र में ज़िंदगी</option>
+        </select>
+      </div>
+      <div class="c-sec">
+        <label class="c-lbl">Body Paint Theme</label>
+        <div class="swatch-row" id="paintRow">
+          <button type="button" class="swatch selected" data-paint="classic" style="background:linear-gradient(135deg,#116b3f 50%,#ffc820 50%)" title="Classic Yellow-Green"></button>
+          <button type="button" class="swatch" data-paint="teal" style="background:linear-gradient(135deg,#0f5c6e 50%,#ffd257 50%)" title="Gomti Teal"></button>
+          <button type="button" class="swatch" data-paint="maroon" style="background:linear-gradient(135deg,#7a1f2b 50%,#f5c15d 50%)" title="Royal Maroon"></button>
+          <button type="button" class="swatch" data-paint="saffron" style="background:linear-gradient(135deg,#9a3b14 50%,#ffe082 50%)" title="Nawab Saffron"></button>
+        </div>
+      </div>
+      <div class="c-sec">
+        <label class="c-lbl">Goodies</label>
+        <div class="goodie-grid">
+          <label><input type="checkbox" id="chkGarland"> 🌼 गेंदा माला</label>
+          <label><input type="checkbox" id="chkMirchi"> 🍋 नींबू-मिर्ची</label>
+          <label><input type="checkbox" id="chkFairy"> ✨ LED Fairy Lights</label>
+          <label><input type="checkbox" id="chkBumper"> 🛡 Chrome Bumper</label>
+        </div>
+      </div>
+      <div class="c-sec">
+        <label class="c-lbl">Horn Tune</label>
+        <select id="hornSelect" class="c-select">
+          <option value="cycle">Cycle All Filmi Horns</option>
+          <option value="0">Highway Brass Hook</option>
+          <option value="1">Desi Folk Reed</option>
+          <option value="2">Express Bollywood</option>
+        </select>
+      </div>
+      <div class="c-actions">
+        <button type="button" id="customSave" class="cta">Save &amp; Ride</button>
+        <button type="button" id="customClose" class="ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bike Multiplayer 4-Digit Room Race Lobby -->
+  <div class="sheet" id="raceLobby" hidden>
+    <div class="card custom-card">
+      <div class="badge" id="mpModeBadge">BIKE RACE · 4-DIGIT ROOM</div>
+      <h2>🏍 Bike Race Lobby</h2>
+      <div class="c-sec">
+        <label class="c-lbl">Your Rider Name</label>
+        <input id="riderNameIn" class="c-input" maxlength="14" value="Nawab" placeholder="Enter your name">
+      </div>
+      <div id="lobbyEntry">
+        <button type="button" id="btnCreateRoom" class="cta">Create Race Room (Get 4-Digit Code)</button>
+        <div class="lobby-or">OR JOIN WITH 4-DIGIT CODE</div>
+        <div class="join-row">
+          <input id="joinCodeIn" class="c-input code-in" maxlength="4" inputmode="numeric" placeholder="4827" aria-label="4-digit room code">
+          <button type="button" id="btnJoinRoom" class="alt" style="margin:0;width:110px">JOIN</button>
+        </div>
+        <p id="lobbyErr" class="lobby-err" hidden></p>
+      </div>
+      <div id="roomActiveBox" hidden>
+        <div class="room-code-box">
+          <span>ROOM CODE</span>
+          <strong id="roomCodeOut">0000</strong>
+          <button type="button" id="btnCopyCode" class="mini-btn">Copy</button>
+        </div>
+        <div id="roomPlayers" class="room-players"></div>
+        <label class="bot-fill-chk"><input type="checkbox" id="chkFillBots" checked> Add AI bot riders to fill pack</label>
+        <button type="button" id="btnStartRoom" class="cta">🏁 START RACE</button>
+        <p id="waitHostMsg" class="sub" hidden>Waiting for host to start race…</p>
+      </div>
+      <button type="button" id="lobbyClose" class="ghost">Back</button>
+    </div>
+  </div>
+
+  <!-- Removed loop so songs play ONCE and turn off until driver picks next! -->
+  <audio id="musicEl" preload="none"></audio>
+  <script src="three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

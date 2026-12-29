@@ -1,0 +1,15 @@
+{
+  "B1": { "title": "चिकनकारी हाउस · Chikankari House", "sub": "HAZRATGANJ · EST. 1962", "bg": "#1c5a44", "acc": "#103528" },
+  "B2": { "title": "शर्मा जी चाय वाला · Sharma Chai", "sub": "कुल्हड़ चाय व मक्खन बन · KULHAD CHAI", "bg": "#7c2d1d", "acc": "#4d190f" },
+  "B3": { "title": "लखनऊ मेट्रो · Lucknow Metro", "sub": "CHARBAGH ⇄ MUNSHIPULIA · चारबाग़", "bg": "#1b4965", "acc": "#0f2a3b" },
+  "B4": { "title": "मलाई मक्खन · Malai Makhan", "sub": "ताज़ा लखनवी स्वाद · CHOWK LUCKNOW", "bg": "#5a245e", "acc": "#36123a" },
+  "B5": { "title": "टुंडे कबाबी · Tunday Kababi", "sub": "अमीनाबाद · ORIGINAL LUCKNOW TASTE", "bg": "#8a2f22", "acc": "#4a150e" },
+  "B6": { "title": "गोमती रिवरफ्रंट · Gomti Riverfront", "sub": "स्मार्ट सिटी लखनऊ · SMART CITY", "bg": "#0f5c5c", "acc": "#093434" },
+  "R1": { "title": "आलमबाग़ चौराहा · ALAMBAGH CHOWK", "sub": "नवाबों का शहर · WELCOME TO LUCKNOW", "bg": "#b45309", "acc": "#78350f" },
+  "R2": { "title": "दुबग्गा चौराहा · DUBAGGA CHOWK", "sub": "धीमे चलें · DRIVE SAFE LUCKNOW", "bg": "#166534", "acc": "#0e3f20" },
+  "R3": { "title": "कमता चौराहा · KAMTA CHOWK", "sub": "स्वच्छ लखनऊ · CLEAN & GREEN CITY", "bg": "#5a245e", "acc": "#36123a" },
+  "J1": { "title": "आलमबाग़ क्रॉसिंग · ALAMBAGH CROSSING", "sub": "लाल बत्ती पर रुकें · STOP ON RED", "bg": "#1b4965", "acc": "#0f2a3b" },
+  "J2": { "title": "गोमती क्रॉसिंग · GOMTI CROSSING", "sub": "लाल बत्ती पर रुकें · STOP ON RED", "bg": "#1b4965", "acc": "#0f2a3b" },
+  "J3": { "title": "चिनहट क्रॉसिंग · CHINHAT CROSSING", "sub": "लाल बत्ती पर रुकें · STOP ON RED", "bg": "#1b4965", "acc": "#0f2a3b" },
+  "J4": { "title": "हज़रतगंज क्रॉसिंग · HAZRATGANJ CROSSING", "sub": "लाल बत्ती पर रुकें · STOP ON RED", "bg": "#1b4965", "acc": "#0f2a3b" }
+}
